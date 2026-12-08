@@ -1,6 +1,6 @@
 import dotenv # access to environment variables for LLM call
 import os # access to environment variables
-
+from transformers import pipeline # HuggingFace pipeline for zero-shot classification
 from openai import OpenAI
 
 dotenv.load_dotenv()
@@ -8,10 +8,7 @@ dotenv.load_dotenv()
 class Analyzer:
 
     def __init__(self): 
-        self.llm = OpenAI(
-            api_key=os.getenv('GROQ_API_KEY'),
-            base_url='https://api.groq.com/openai/v1'
-        )
+        self.classifier = pipeline('zero-shot-classification', 'typeform/distilbert-base-uncased-mnli')
 
         self.messages=[
                 {'role': 'system', 
@@ -31,21 +28,19 @@ class Analyzer:
         ] 
 
     def sentiment_analysis(self, sentence):
-        response = self.llm.chat.completions.create(
-            model='openai/gpt-oss-120b',
-            temperature=0.1, 
-            messages=[
-                *self.messages,
-                {'role': 'user', 'content': sentence}
-            ],
-        )
-        return response.choices[0].message.content
+        labels = ['finance', 'health', 'sports']
+        response = self.classifier(sentence, candidate_labels=labels)
+        return response
          
 
 def main():
     analyzer = Analyzer()
-    sentiment = analyzer.sentiment_analysis("Long waiting time but it was worth it.")
+    sentiment = analyzer.sentiment_analysis("Fitness activity is good for our health.")
     print(sentiment)  # Expected output: "positive"
 
 if __name__ == "__main__":
     main()
+
+
+# we can use zero-shot classification, using the same model with different query and labels. We do not 
+# need to train a model for sentiment analysis, we can use the same model for different tasks.
